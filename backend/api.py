@@ -24,15 +24,31 @@ def cad():
     query = request.args.get("query")
     id, obj = generate_cq_obj(query)
     try:
-        converted_obj = tessellate([obj])
+        # Export to STL for web viewing (lightweight mesh format)
+        stl_path = f"generated/{id}.stl"
+        obj.export(stl_path)
+        
+        # Also try tessellation for the viewer
+        try:
+            import cadquery as cq
+            if not isinstance(obj, cq.Workplane):
+                obj = cq.Workplane().add(obj)
+            converted_obj = tessellate(obj)
+            shapes_data = json.loads(json.dumps(converted_obj, cls=NumpyEncoder))
+        except Exception as tess_error:
+            print(f"Tessellation failed: {tess_error}, using STL file instead")
+            shapes_data = {"stl_path": stl_path}
+        
         return jsonify(
             {
                 "id": id,
-                "shapes": json.loads(json.dumps(converted_obj, cls=NumpyEncoder)),
+                "shapes": shapes_data,
             }
         )
     except Exception as e:
-        print(e)
+        import traceback
+        print(f"Error: {e}")
+        print(traceback.format_exc())
         return jsonify({"error": f"Something went wrong.{e}"})
 
 

@@ -1,10 +1,10 @@
 "use client"
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import "../../dist/three-cad-viewer/three-cad-viewer.css"
 import { Viewer } from "../../dist/three-cad-viewer/three-cad-viewer.esm.js"
 
-function nc(change) {}
+function nc(change: any) {}
 
 export interface CadViewerProps {
     cadShapes: any
@@ -13,7 +13,13 @@ export interface CadViewerProps {
 
 export default function CadViewer({ cadShapes }: CadViewerProps) {
     const ref = useRef(null)
-    const { innerWidth: width, innerHeight: height } = window
+    const [width, setWidth] = useState(0);
+    const [height, setHeight] = useState(0);
+
+    useEffect(() => {
+        setWidth(window.innerWidth);
+        setHeight(window.innerHeight);
+    }, []);
 
     const viewerOptions = {
         theme: "light",
@@ -46,8 +52,11 @@ export default function CadViewer({ cadShapes }: CadViewerProps) {
         up: "Z"
     }
 
-
     useEffect(() => {
+        if (width === 0 || height === 0) {
+            return;
+        }
+
         const container = ref.current //document.getElementById("cad_view")
 
         // 2) Create the CAD display in this container
@@ -59,8 +68,7 @@ export default function CadViewer({ cadShapes }: CadViewerProps) {
         if (cadShapes && cadShapes.length > 0) {
             const viewer = new Viewer(container, viewerOptions, nc)
 
-            render("input", ...cadShapes)
-            function render(name: string, shapes, states) {
+            const render = (name: string, shapes: any, states: any) => {
                 viewer?.clear()
                 const [unselected, selected] = viewer.renderTessellatedShapes(shapes, states, renderOptions)
                 console.log(unselected)
@@ -73,10 +81,9 @@ export default function CadViewer({ cadShapes }: CadViewerProps) {
                     renderOptions,
                 )
             }
+            render("input", cadShapes[0], cadShapes[1])
         }
-
-
-    }, [cadShapes])
+    }, [cadShapes, width, height])
 
     return (
         <div ref={ref}></div>

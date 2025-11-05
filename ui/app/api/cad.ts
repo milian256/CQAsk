@@ -1,15 +1,16 @@
-import axios from "axios"
+import axios, { AxiosRequestConfig } from "axios"
 import { downloadAxiosResponse } from "../utils"
 
 const BASE_URL = "http://127.0.0.1:5001"
 
 export function getCadShapes(query: string, uuid: string | null = null) {
-  let config = {
+  let config: AxiosRequestConfig = {
     method: 'get',
     maxBodyLength: Infinity,
-    "Content-Type": "application/json",
     url: `${BASE_URL}/cad`,
-    headers: {},
+    headers: {
+      "Content-Type": "application/json",
+    },
     params: {
       query,
       uuid,
@@ -26,15 +27,15 @@ export function getCadShapes(query: string, uuid: string | null = null) {
     })
 }
 
-
-export function getCadDownload(id: string, file_type: "step" | "stl") {
-  let config = {
+export function getCadDownload(id: string, file_type: "py" | "step" | "stl" | "amf" | "3mf" | "vrml") {
+  let config: AxiosRequestConfig = {
     method: 'get',
     maxBodyLength: Infinity,
     responseType: 'arraybuffer',
-    "Content-Type": "application/json",
     url: `${BASE_URL}/download`,
-    headers: {},
+    headers: {
+      "Content-Type": "application/json",
+    },
     params: {
       id,
       file_type,

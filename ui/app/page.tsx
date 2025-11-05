@@ -36,7 +36,7 @@ export default function Home() {
     }
   }
 
-  const onDownload = async (file_type: "stl" | "step") => {
+  const onDownload = async (file_type: "py" | "step" | "stl" | "amf" | "3mf" | "vrml") => {
     console.log(cadID, file_type)
     if (cadID) {
       await downloadCadFile(cadID, file_type)
@@ -48,7 +48,7 @@ export default function Home() {
       <Space wrap>
         <Select
           placeholder='Download'
-          value={"Download"}
+          value={undefined}
           style={{ width: 120 }}
           onChange={onDownload}
           options={[

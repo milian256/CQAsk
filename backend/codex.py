@@ -1,11 +1,11 @@
 import importlib
 import os
-import openai
+from openai import OpenAI
 from datetime import datetime
 from dotenv import load_dotenv
 
 load_dotenv()
-openai.api_key = os.environ["OPENAI"]
+client = OpenAI(api_key=os.environ["OPENAI"])
 
 
 def generate_cq_obj(user_msg: str):
@@ -73,25 +73,73 @@ def generate_cq_obj(user_msg: str):
     """
 
     # Create a dataset using GPT
-    response = openai.ChatCompletion.create(
-        model="gpt-3.5-turbo",
+    response = client.chat.completions.create(
+        model="gpt-4o-mini",
         messages=[
             {"role": "system", "content": system_msg},
             {"role": "user", "content": user_msg},
         ],
     )
 
-    id = datetime.now().isoformat()
+    id = datetime.now().isoformat().replace(":", "_")
 
     # create directory "generated" if does not exist
     if not os.path.exists("generated"):
         os.makedirs("generated")
 
     file_name = f"generated/{id}.py"
+    generated_code = response.choices[0].message.content
+    
+    # Strip markdown code blocks if present
+    if generated_code.strip().startswith('```'):
+        lines = generated_code.strip().split('\n')
+        # Remove first line if it's ```python or ```
+        if lines[0].startswith('```'):
+            lines = lines[1:]
+        # Remove last line if it's ```
+        if lines and lines[-1].strip() == '```':
+            lines = lines[:-1]
+        generated_code = '\n'.join(lines)
+    
+    # If the code doesn't assign to 'obj', try to find the last variable assignment
+    if 'obj =' not in generated_code:
+        # Add obj assignment by finding the last variable assignment
+        lines = generated_code.strip().split('\n')
+        last_var = None
+        for line in lines:
+            # Look for variable assignments (simple pattern)
+            if '=' in line and not line.strip().startswith('#'):
+                parts = line.split('=')
+                if len(parts) >= 2:
+                    var_name = parts[0].strip().split()[0] if parts[0].strip() else None
+                    if var_name and var_name.isidentifier():
+                        last_var = var_name
+        
+        if last_var:
+            generated_code += f'\nobj = {last_var}'
+        else:
+            generated_code += f'\n# Warning: Could not find object to assign to obj'
+    
+    # Remove any import cq or import cadquery statements from generated code
+    # since we add it ourselves. Also remove unsupported libraries.
+    lines = generated_code.split('\n')
+    filtered_lines = []
+    for line in lines:
+        stripped = line.strip()
+        # Skip import lines that we handle or that aren't supported
+        if (stripped.startswith('import cq') or 
+            stripped.startswith('import cadquery') or
+            stripped.startswith('from cadquery import') or
+            stripped.startswith('from cq import') or
+            stripped.startswith('from cq.') or
+            stripped.startswith('import cq_warehouse') or
+            stripped.startswith('from cq_warehouse')):
+            continue
+        filtered_lines.append(line)
+    generated_code = '\n'.join(filtered_lines)
+    
     with open(file_name, "w") as f:
-        f.write(
-            f'import cadquery as cq\n{response["choices"][0]["message"]["content"]}'
-        )
+        f.write(f'import cadquery as cq\n{generated_code}')
 
     spec = importlib.util.spec_from_file_location("obj_module", file_name)
     obj_module = importlib.util.module_from_spec(spec)

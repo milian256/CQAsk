@@ -1,5 +1,5 @@
 ocp-tessellate
-cadquery
+cadquery>=2.6.1
 ocp-vscode
 openai
 flask
